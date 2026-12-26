@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sabor Urbano — Gestor de Pedidos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">🍔</div>
+      <div>
+        <h1 id="brandName">Sabor Urbano</h1>
+        <p id="brandTagline">Sándwiches, Salchipapas y Bebidas Heladas</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Navegación principal">
+      <button class="nav-tab active" data-view="pos">
+        <span class="nav-ico">🧾</span>
+        <span>Nuevo Pedido</span>
+      </button>
+      <button class="nav-tab" data-view="pedidos">
+        <span class="nav-ico">📋</span>
+        <span>Pedidos</span>
+        <span id="badgePendientes" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-tab" data-view="menu">
+        <span class="nav-ico">🍽️</span>
+        <span>Menú</span>
+      </button>
+      <button class="nav-tab" data-view="resumen">
+        <span class="nav-ico">📊</span>
+        <span>Resumen</span>
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <button id="mobileCartBtn" class="mobile-cart-btn" type="button" aria-label="Abrir comanda">
+        🛒 <span id="mobileCartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-container no-print">
+    <!-- ==================== VISTA 1: NUEVO PEDIDO (POS) ==================== -->
+    <section id="view-pos" class="view active">
+      <div class="pos-layout">
+        <!-- Panel izquierdo: Menú ordenado por categorías -->
+        <div class="menu-panel">
+          <div class="menu-toolbar">
+            <div class="search-box">
+              <span class="search-ico">🔍</span>
+              <input id="posSearch" type="search" placeholder="Buscar sándwich, salchipapa, bebida helada...  (tecla /)" autocomplete="off" />
+              <button id="posSearchClear" class="search-clear hidden" type="button" title="Limpiar">×</button>
+            </div>
+            <label class="toggle-chip">
+              <input id="posOnlyAvailable" type="checkbox" checked />
+              <span>Solo disponibles</span>
+            </label>
+          </div>
+
+          <div id="posCategoryTabs" class="category-tabs" role="tablist" aria-label="Categorías del menú"></div>
+
+          <div id="posMenuContainer" class="menu-groups"></div>
+        </div>
+
+        <!-- Panel derecho: Comanda / Carrito -->
+        <aside id="cartDrawer" class="cart-panel" aria-label="Comanda actual">
+          <div class="cart-header">
+            <div>
+              <h2>Comanda actual</h2>
+              <p id="cartSummaryLine">Sin productos aún</p>
+            </div>
+            <div class="cart-header-actions">
+              <button id="clearCartBtn" class="btn-ghost-sm" type="button" title="Vaciar comanda">Vaciar</button>
+              <button id="closeCartDrawerBtn" class="btn-close-mobile" type="button" aria-label="Cerrar">×</button>
+            </div>
+          </div>
+
+          <div id="cartItems" class="cart-items">
+            <div class="empty-cart">
+              <div class="empty-ico">🥪</div>
+              <p><strong>Tu comanda está vacía</strong></p>
+              <span>Selecciona productos del menú ordenado por categoría para armar el pedido.</span>
+            </div>
+          </div>
+
+          <form id="orderForm" class="cart-form" novalidate>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="clienteNombre">Cliente *</label>
+                <input id="clienteNombre" type="text" placeholder="Nombre del cliente" required maxlength="120" />
+              </div>
+              <div class="field">
+                <label for="telefono">Teléfono</label>
+                <input id="telefono" type="tel" placeholder="Opcional" maxlength="30" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Tipo de atención</label>
+              <div class="segmented" id="tipoAtencionGroup">
+                <button type="button" class="seg-btn active" data-value="Mesa">🪑 Mesa</button>
+                <button type="button" class="seg-btn" data-value="Para llevar">🛍️ Llevar</button>
+                <button type="button" class="seg-btn" data-value="Delivery">🛵 Delivery</button>
+              </div>
+            </div>
+
+            <div id="mesaField" class="field">
+              <label for="numeroMesa">Número de mesa *</label>
+              <input id="numeroMesa" type="text" placeholder="Ej. Mesa 4" maxlength="20" />
+            </div>
+
+            <div id="deliveryField" class="field hidden">
+              <label for="direccionEntrega">Dirección de entrega *</label>
+              <input id="direccionEntrega" type="text" placeholder="Av. / Calle, número, referencia" maxlength="240" />
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="metodoPago">Método de pago</label>
+                <select id="metodoPago">
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Yape / Plin">Yape / Plin</option>
+                  <option value="Tarjeta">Tarjeta</option>
+                  <option value="Transferencia">Transferencia</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="descuento">Descuento (<span class="currency-lbl">S/</span>)</label>
+                <input id="descuento" type="number" min="0" step="0.50" value="0" />
+              </div>
+            </div>
+
+            <div id="efectivoBox" class="efectivo-box">
+              <div class="field">
+                <label for="montoRecibido">¿Con cuánto efectivo paga? (<span class="currency-lbl">S/</span>) *</label>
+                <input id="montoRecibido" type="number" min="0" step="0.50" placeholder="Ej. 50.00" />
+              </div>
+              <div id="cashQuickBtns" class="cash-quick-btns"></div>
+              <div id="vueltoRow" class="vuelto-row neutral">
+                <span id="vueltoLabel">Vuelto a devolver</span>
+                <strong id="vueltoDisplay">S/ 0.00</strong>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="pedidoNotas">Notas generales</label>
+              <input id="pedidoNotas" type="text" placeholder="Ej. cubiertos extra, tocar timbre, poco ají..." maxlength="400" />
+            </div>
+
+            <div class="totals-box">
+              <div class="total-line">
+                <span>Subtotal</span>
+                <span id="cartSubtotal">S/ 0.00</span>
+              </div>
+              <div class="total-line discount-line hidden" id="cartDiscountRow">
+                <span>Descuento</span>
+                <span id="cartDiscount">- S/ 0.00</span>
+              </div>
+              <div class="total-line grand">
+                <span>Total a pagar</span>
+                <span id="cartTotal">S/ 0.00</span>
+              </div>
+            </div>
+
+            <button id="submitOrderBtn" type="submit" class="btn-primary btn-block btn-lg">
+              💾 Registrar Pedido
+            </button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: PEDIDOS ==================== -->
+    <section id="view-pedidos" class="view">
+      <div class="section-header">
+        <div>
+          <h2>Gestión de Pedidos</h2>
+          <p>Seguimiento en vivo de todos los pedidos.</p>
+        </div>
+        <div class="header-actions">
+          <div class="search-box compact">
+            <span class="search-ico">🔍</span>
+            <input id="ordersSearch" type="search" placeholder="Código, cliente, mesa..." autocomplete="off" />
+          </div>
+          <select id="ordersTipoFilter" class="select-compact" aria-label="Filtrar por tipo">
+            <option value="">Todos los tipos</option>
+            <option value="Mesa">Mesa</option>
+            <option value="Para llevar">Para llevar</option>
+            <option value="Delivery">Delivery</option>
+          </select>
+          <button id="refreshOrdersBtn" class="btn-secondary" type="button">↻ Actualizar</button>
+        </div>
+      </div>
+
+      <div id="orderStatusTabs" class="status-tabs"></div>
+
+      <div id="ordersList" class="orders-grid"></div>
+    </section>
+
+    <!-- ==================== VISTA 3: ADMINISTRAR MENÚ ==================== -->
+    <section id="view-menu" class="view">
+      <div class="section-header">
+        <div>
+          <h2>Administrar Menú</h2>
+          <p>Agrega, edita o marca productos como agotados según su categoría.</p>
+        </div>
+        <div class="header-actions">
+          <button id="newCategoryBtn" class="btn-secondary" type="button">+ Nueva categoría</button>
+          <button id="newProductBtn" class="btn-primary" type="button">+ Nuevo producto</button>
+        </div>
+      </div>
+
+      <div class="menu-admin-filters">
+        <div id="adminCategoryPills" class="category-tabs compact"></div>
+        <div class="search-box compact">
+          <span class="search-ico">🔍</span>
+          <input id="adminSearch" type="search" placeholder="Filtrar productos..." autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="table-card">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th class="num">Precio</th>
+              <th class="num">Prep.</th>
+              <th>Estado</th>
+              <th class="actions-col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="adminProductsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 4: RESUMEN ==================== -->
+    <section id="view-resumen" class="view">
+      <div class="section-header">
+        <div>
+          <h2>Resumen del Día</h2>
+          <p>Indicadores de ventas y productos más solicitados en tiempo real.</p>
+        </div>
+        <button id="refreshStatsBtn" class="btn-secondary" type="button">↻ Actualizar datos</button>
+      </div>
+
+      <div id="kpiGrid" class="kpi-grid"></div>
+
+      <div class="dashboard-grid">
+        <div class="card">
+          <h3>🔥 Productos más pedidos</h3>
+          <div id="topProductsList" class="bars-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>🗂️ Ventas por categoría</h3>
+          <div id="categorySalesList" class="bars-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: TICKET / COMANDA ==================== -->
+  <div id="ticketModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
+    <div class="modal modal-ticket">
+      <div class="modal-header no-print">
+        <h3 id="ticketModalTitle">Comprobante de Pedido</h3>
+        <button class="modal-close" data-close="ticketModal" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div id="ticketContent" class="ticket-paper"></div>
+      <div class="modal-footer no-print">
+        <button class="btn-secondary" data-close="ticketModal" type="button">Cerrar</button>
+        <button id="goToOrdersAfterTicket" class="btn-secondary" type="button">Ver en Pedidos</button>
+        <button id="printTicketBtn" class="btn-primary" type="button">🖨️ Imprimir ticket</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRODUCTO ==================== -->
+  <div id="productModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="productModalTitle">Nuevo producto</h3>
+        <button class="modal-close" data-close="productModal" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <form id="productForm" class="modal-form">
+        <input id="prodId" type="hidden" />
+        <div class="form-row-2">
+          <div class="field span-2">
+            <label for="prodNombre">Nombre del producto *</label>
+            <input id="prodNombre" type="text" required maxlength="120" placeholder="Ej. Sándwich Club Especial" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="prodCategoria">Categoría *</label>
+            <select id="prodCategoria" required></select>
+          </div>
+          <div class="field">
+            <label for="prodIcono">Ícono (emoji)</label>
+            <input id="prodIcono" type="text" maxlength="8" placeholder="🥪" value="🍽️" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="prodPrecio">Precio (<span class="currency-lbl">S/</span>) *</label>
+            <input id="prodPrecio" type="number" step="0.50" min="0" required placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="prodTiempo">Tiempo prep. (min)</label>
+            <input id="prodTiempo" type="number" min="1" max="180" value="10" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="prodDescripcion">Descripción</label>
+          <textarea id="prodDescripcion" rows="2" maxlength="320" placeholder="Ingredientes principales o presentación..."></textarea>
+        </div>
+        <div class="checkbox-row">
+          <label class="toggle-chip">
+            <input id="prodDisponible" type="checkbox" checked />
+            <span>Disponible</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="prodDestacado" type="checkbox" />
+            <span>Destacado ⭐</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" data-close="productModal" type="button">Cancelar</button>
+          <button class="btn-primary" type="submit">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CATEGORÍA ==================== -->
+  <div id="categoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="categoryModalTitle">Nueva categoría</h3>
+        <button class="modal-close" data-close="categoryModal" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <form id="categoryForm" class="modal-form">
+        <div class="field">
+          <label for="catNombre">Nombre *</label>
+          <input id="catNombre" type="text" required maxlength="80" placeholder="Ej. Combos Familiares" />
+        </div>
+        <div class="field">
+          <label for="catDescripcion">Descripción</label>
+          <input id="catDescripcion" type="text" maxlength="220" placeholder="Breve descripción de la categoría" />
+        </div>
+        <div class="form-row-3">
+          <div class="field">
+            <label for="catIcono">Ícono</label>
+            <input id="catIcono" type="text" maxlength="8" value="🍱" />
+          </div>
+          <div class="field">
+            <label for="catColor">Color</label>
+            <input id="catColor" type="color" value="#D9532F" />
+          </div>
+          <div class="field">
+            <label for="catOrden">Orden</label>
+            <input id="catOrden" type="number" min="1" max="99" placeholder="Auto" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" data-close="categoryModal" type="button">Cancelar</button>
+          <button class="btn-primary" type="submit">Crear categoría</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOASTS ==================== -->
+  <div id="toastContainer" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- Backdrop para drawer móvil -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden no-print"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
